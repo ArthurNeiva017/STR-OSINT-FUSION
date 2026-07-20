@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Ferramentas - OSINT Fusion{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-4 pb-2 mb-4 border-bottom">
+    <h1 class="h2">Ferramentas Integradas</h1>
+</div>
+
+<div class="alert alert-info">
+    <i class="bi bi-info-circle-fill me-2"></i>
+    O OSINT Fusion não instala nem atualiza ferramentas automaticamente. Para instalar uma ferramenta ausente, siga as instruções no terminal.
+</div>
+
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+    {% for tool in tools %}
+    <div class="col">
+        <div class="card h-100 bg-dark {% if not tool.installed %}border-danger{% elif not tool.enabled %}border-secondary{% else %}border-success{% endif %}">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold">{{ tool.name }}</h5>
+                <div class="form-check form-switch mb-0">
+                    <input class="form-check-input tool-toggle" type="checkbox" role="switch" 
+                           id="toggle-{{ tool.id }}" data-id="{{ tool.id }}"
+                           {% if tool.enabled %}checked{% endif %}
+                           {% if not tool.installed %}disabled{% endif %}>
+                </div>
+            </div>
+            <div class="card-body">
+                <p class="card-text text-muted small mb-3">{{ tool.description }}</p>
+                
+                <div class="mb-2">
+                    <span class="text-light small">Status: </span>
+                    {% if tool.installed %}
+                        <span class="badge bg-success">Instalada</span>
+                        {% if tool.version %}
+                            <span class="badge bg-secondary ms-1">{{ tool.version[:15] }}</span>
+                        {% endif %}
+                    {% else %}
+                        <span class="badge bg-danger">Não Instalada</span>
+                    {% endif %}
+                </div>
+                
+                <div class="mb-3">
+                    <span class="text-light small">Alvos Suportados: </span><br>
+                    {% for target in tool.supported_targets %}
+                        <span class="badge bg-primary me-1">{{ target }}</span>
+                    {% endfor %}
+                </div>
+                
+                <div class="d-grid mt-auto">
+                    <button type="button" class="btn btn-sm btn-outline-light" data-bs-toggle="modal" data-bs-target="#modal-{{ tool.id }}">
+                        <i class="bi bi-info-circle"></i> Instruções de Instalação
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal de Instalação -->
+    <div class="modal fade" id="modal-{{ tool.id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content bg-dark text-light border-secondary">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title">{{ tool.name }} — Instalação</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p><strong>Repositório:</strong> <a href="{{ tool.github }}" target="_blank" class="text-info">{{ tool.github }}</a></p>
+                    
+                    <p class="mb-2"><strong>Comando sugerido:</strong></p>
+                    <div class="bg-black p-3 rounded mb-3 font-monospace user-select-all">
+                        {{ tool.install_hint }}
+                    </div>
+                    
+                    {% if tool.notes %}
+                    <div class="alert alert-warning py-2 small">
+                        <i class="bi bi-exclamation-triangle me-1"></i> {{ tool.notes }}
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('.tool-toggle').forEach(toggle => {
+    toggle.addEventListener('change', async (e) => {
+        const id = e.target.getAttribute('data-id');
+        const card = e.target.closest('.card');
+        
+        try {
+            const res = await fetch(`/tools/api/toggle/${id}`, { method: 'POST' });
+            const data = await res.json();
+            
+            if (data.success) {
+                showToast(`Ferramenta ${data.enabled ? 'habilitada' : 'desabilitada'}.`, 'success');
+                if (data.enabled) {
+                    card.classList.remove('border-secondary');
+                    card.classList.add('border-success');
+                } else {
+                    card.classList.remove('border-success');
+                    card.classList.add('border-secondary');
+                }
+            } else {
+                e.target.checked = !e.target.checked;
+                showToast(data.message, 'danger');
+            }
+        } catch (err) {
+            e.target.checked = !e.target.checked;
+            showToast('Erro ao alterar status.', 'danger');
+        }
+    });
+});
+</script>
+{% endblock %}

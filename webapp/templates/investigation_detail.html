@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+
+{% block title %}Investigação {{ inv.id }} - OSINT Fusion{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-4 pb-2 mb-4 border-bottom">
+    <h1 class="h2">Investigação: {{ inv.id }}</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            {% if inv.status == 'running' %}
+            <button type="button" class="btn btn-sm btn-outline-danger" id="cancelBtn" data-id="{{ inv.id }}">
+                <i class="bi bi-stop-circle"></i> Cancelar
+            </button>
+            {% endif %}
+            
+            {% if inv.status in ('completed', 'error') %}
+                {% if not inv.report_path %}
+                <button type="button" class="btn btn-sm btn-outline-primary" id="generateReportBtn" data-id="{{ inv.id }}">
+                    <i class="bi bi-file-earmark-pdf"></i> Gerar Relatório
+                </button>
+                {% else %}
+                <a href="/reports/download/{{ inv.id }}" class="btn btn-sm btn-outline-success">
+                    <i class="bi bi-download"></i> Baixar Relatório
+                </a>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card bg-dark">
+            <div class="card-header border-bottom border-secondary">
+                <h5 class="mb-0">Detalhes</h5>
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 text-muted">Alvo:</dt>
+                    <dd class="col-sm-8 fw-bold">{{ inv.target }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Tipo:</dt>
+                    <dd class="col-sm-8"><span class="badge bg-secondary">{{ inv.target_type }}</span></dd>
+
+                    <dt class="col-sm-4 text-muted">Status:</dt>
+                    <dd class="col-sm-8" id="statusBadge">
+                        {% if inv.status == 'completed' %}
+                            <span class="badge bg-success">Concluída</span>
+                        {% elif inv.status == 'running' %}
+                            <span class="badge bg-warning text-dark"><span class="spinner-border spinner-border-sm me-1"></span> Executando</span>
+                        {% elif inv.status == 'error' %}
+                            <span class="badge bg-danger">Erro</span>
+                        {% else %}
+                            <span class="badge bg-info">{{ inv.status }}</span>
+                        {% endif %}
+                    </dd>
+
+                    <dt class="col-sm-4 text-muted">Início:</dt>
+                    <dd class="col-sm-8">{{ inv.started_at.strftime('%d/%m/%Y %H:%M:%S') if inv.started_at else '—' }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Término:</dt>
+                    <dd class="col-sm-8" id="finishedAt">{{ inv.finished_at.strftime('%d/%m/%Y %H:%M:%S') if inv.finished_at else '—' }}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card bg-dark h-100">
+            <div class="card-header border-bottom border-secondary">
+                <h5 class="mb-0">Logs em Tempo Real</h5>
+            </div>
+            <div class="card-body p-0 position-relative">
+                <div id="liveLogs" class="font-monospace small p-3 overflow-auto" style="height: 200px; background-color: #111; color: #0f0;">
+                    <!-- Logs via WebSocket -->
+                    <div>[Sistema] Aguardando logs...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<ul class="nav nav-tabs mb-4" id="invTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="findings-tab" data-bs-toggle="tab" data-bs-target="#findings" type="button" role="tab">
+            Achados <span class="badge bg-primary ms-1" id="findingsCount">{{ inv.findings|length }}</span>
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="tools-tab" data-bs-toggle="tab" data-bs-target="#tools" type="button" role="tab">
+            Execuções <span class="badge bg-secondary ms-1">{{ inv.tool_executions|length }}</span>
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="invTabsContent">
+    <div class="tab-pane fade show active" id="findings" role="tabpanel">
+        <div class="card bg-dark">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-dark table-hover mb-0" id="findingsTable">
+                        <thead>
+                            <tr>
+                                <th>Tipo</th>
+                                <th>Valor</th>
+                                <th>Fonte</th>
+                                <th>Confiança</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for f in inv.findings %}
+                            <tr>
+                                <td>{{ f.finding_type }}</td>
+                                <td class="font-monospace">{{ f.value }}</td>
+                                <td><span class="badge bg-secondary">{{ f.source }}</span></td>
+                                <td>
+                                    {% if f.confidence == 'high' %}
+                                        <span class="badge bg-success">Alta</span>
+                                    {% elif f.confidence == 'medium' %}
+                                        <span class="badge bg-warning text-dark">Média</span>
+                                    {% elif f.confidence == 'low' %}
+                                        <span class="badge bg-danger">Baixa</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Desc.</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr id="noFindingsRow">
+                                <td colspan="4" class="text-center py-4 text-muted">Nenhum achado registrado ainda.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="tab-pane fade" id="tools" role="tabpanel">
+        <div class="card bg-dark">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-dark mb-0">
+                        <thead>
+                            <tr>
+                                <th>Ferramenta</th>
+                                <th>Status</th>
+                                <th>Tempo</th>
+                                <th>Retorno</th>
+                                <th>Detalhes</th>
+                            </tr>
+                        </thead>
+                        <tbody id="toolsTableBody">
+                            {% for t in inv.tool_executions %}
+                            <tr id="tool-row-{{ t.tool_name }}">
+                                <td class="fw-bold">{{ t.tool_name }}</td>
+                                <td class="tool-status">
+                                    {% if t.status == 'completed' %}
+                                        <span class="text-success"><i class="bi bi-check-circle"></i> Concluído</span>
+                                    {% elif t.status == 'running' %}
+                                        <span class="text-warning"><i class="bi bi-arrow-repeat spin"></i> Rodando</span>
+                                    {% elif t.status == 'error' %}
+                                        <span class="text-danger"><i class="bi bi-exclamation-triangle"></i> Erro</span>
+                                    {% else %}
+                                        <span class="text-muted">{{ t.status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ "%.1f"|format(t.execution_time) if t.execution_time else "—" }}s</td>
+                                <td>{{ t.return_code if t.return_code is not none else "—" }}</td>
+                                <td>
+                                    {% if t.error_message %}
+                                        <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="popover" title="Erro" data-bs-content="{{ t.error_message }}">
+                                            Ver Erro
+                                        </button>
+                                    {% else %}
+                                        <span class="text-muted">—</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const INVESTIGATION_ID = "{{ inv.id }}";
+    const INITIAL_STATUS = "{{ inv.status }}";
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/investigation.js"></script>
+<script>
+    // Inicializar popovers
+    const popoverTriggerList = document.querySelectorAll('[data-bs-toggle="popover"]')
+    const popoverList = [...popoverTriggerList].map(popoverTriggerEl => new bootstrap.Popover(popoverTriggerEl))
+</script>
+{% endblock %}

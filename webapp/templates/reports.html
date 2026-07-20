@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Relatórios - OSINT Fusion{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-4 pb-2 mb-4 border-bottom">
+    <h1 class="h2">Relatórios Gerados</h1>
+</div>
+
+{% if not reportlab_available %}
+<div class="alert alert-warning" role="alert">
+    <h4 class="alert-heading"><i class="bi bi-exclamation-triangle-fill me-2"></i> ReportLab não instalado!</h4>
+    <p>A geração de relatórios em PDF requer a biblioteca <code>reportlab</code>. Os recursos de PDF estão desabilitados.</p>
+    <hr>
+    <p class="mb-0">Execute <code>pip install reportlab</code> no terminal e reinicie o sistema.</p>
+</div>
+{% endif %}
+
+<div class="card bg-dark">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-dark table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Investigação</th>
+                        <th>Alvo</th>
+                        <th>Data de Conclusão</th>
+                        <th class="text-end">Download</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for inv in reports %}
+                    <tr>
+                        <td class="font-monospace"><a href="/investigations/{{ inv.id }}" class="text-info text-decoration-none">{{ inv.id }}</a></td>
+                        <td class="fw-bold">{{ inv.target }}</td>
+                        <td>{{ inv.finished_at.strftime('%d/%m/%Y %H:%M') if inv.finished_at else '—' }}</td>
+                        <td class="text-end">
+                            <a href="/reports/download/{{ inv.id }}" class="btn btn-sm btn-success">
+                                <i class="bi bi-download me-1"></i> Baixar PDF
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="text-center py-5 text-muted">
+                            <i class="bi bi-file-earmark-x display-4 d-block mb-3"></i>
+                            Nenhum relatório gerado ainda.<br>
+                            Vá para uma investigação concluída e clique em "Gerar Relatório".
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+# Exemplo de chaves de API para o OSINT Fusion
+# Copie este arquivo para config/api_keys.yaml e preencha os valores.
+# NUNCA versione o arquivo config/api_keys.yaml com valores reais.
+
+# Have I Been Pwned (usado pelo MailAccess)
+# Obtenha em: https://haveibeenpwned.com/API/Key
+HIBP_API_KEY: ""
+
+# Shodan (opcional, melhora theHarvester e Subfinder)
+# Obtenha em: https://account.shodan.io/
+SHODAN_API_KEY: ""
+
+# Censys (opcional, melhora Subfinder)
+# Obtenha em: https://search.censys.io/account/api
+CENSYS_API_ID: ""
+CENSYS_API_SECRET: ""
+
+# VirusTotal (opcional, melhora Subfinder)
+# Obtenha em: https://www.virustotal.com/gui/my-apikey
+VIRUSTOTAL_API_KEY: ""
+
+# Hunter.io (opcional, usado pelo theHarvester)
+# Obtenha em: https://hunter.io/api-keys
+HUNTER_API_KEY: ""

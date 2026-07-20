@@ -1,0 +1,35 @@
+{
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8000,
+    "debug": false,
+    "docs_enabled": false
+  },
+  "database": {
+    "path": "data/osint_fusion.db"
+  },
+  "results": {
+    "base_dir": "results"
+  },
+  "logs": {
+    "dir": "logs",
+    "level": "INFO",
+    "max_size_mb": 50,
+    "backup_count": 5
+  },
+  "execution": {
+    "max_concurrent": 3,
+    "default_timeout": 300,
+    "auto_generate_pdf": false
+  },
+  "security": {
+    "allow_root": false
+  },
+  "ui": {
+    "theme": "dark",
+    "language": "pt-BR"
+  },
+  "history": {
+    "retention_days": 365
+  }
+}

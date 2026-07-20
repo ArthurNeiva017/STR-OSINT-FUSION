@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Nova Investigação - OSINT Fusion{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-4 pb-2 mb-4 border-bottom">
+    <h1 class="h2">Nova Investigação</h1>
+</div>
+
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card bg-dark">
+            <div class="card-body p-4">
+                <form id="newInvestigationForm">
+                    <div class="mb-4">
+                        <label for="targetType" class="form-label fw-bold">Tipo de Alvo</label>
+                        <select class="form-select bg-dark text-light" id="targetType" name="target_type" required>
+                            <option value="" disabled selected>Selecione...</option>
+                            <option value="email">E-mail</option>
+                            <option value="username">Username</option>
+                            <option value="domain">Domínio</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="target" class="form-label fw-bold">Alvo</label>
+                        <input type="text" class="form-control bg-dark text-light" id="target" name="target" placeholder="ex: usuario@email.com, nome_usuario, dominio.com" required>
+                        <div class="form-text text-muted">Insira o alvo exato. O sistema irá normalizar a entrada.</div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="description" class="form-label fw-bold">Descrição (Opcional)</label>
+                        <input type="text" class="form-control bg-dark text-light" id="description" name="description" placeholder="Ex: Investigação de rotina">
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Ferramentas a Utilizar</label>
+                        <div class="alert alert-info py-2" id="toolsHelpText">
+                            Selecione um tipo de alvo para ver as ferramentas compatíveis e instaladas.
+                        </div>
+                        
+                        <div id="toolsList" class="d-none mt-3">
+                            <div class="row" id="toolsCheckboxes">
+                                <!-- Gerado via JS com base no tipo selecionado -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-grid mt-5">
+                        <button type="submit" class="btn btn-primary btn-lg" id="submitBtn" disabled>
+                            <i class="bi bi-play-circle me-2"></i> Iniciar Investigação
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Dados das ferramentas passados do backend -->
+<script>
+    const availableTools = [
+        {% for t in tools %}
+        {
+            id: "{{ t.id }}",
+            name: "{{ t.name }}",
+            installed: {{ 'true' if t.installed else 'false' }},
+            targets: {{ t.supported_targets | tojson }}
+        },
+        {% endfor %}
+    ];
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/investigation.js"></script>
+{% endblock %}

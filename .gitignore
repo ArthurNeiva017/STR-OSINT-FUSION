@@ -1,0 +1,54 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environment
+venv/
+.venv/
+env/
+
+# Distribution / packaging
+dist/
+build/
+*.egg-info/
+*.egg
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# API Keys (nunca versionar)
+config/api_keys.yaml
+config/api_keys.local.yaml
+
+# Banco de dados local
+data/osint_fusion.db
+
+# Resultados de investigações
+results/*/
+
+# Logs
+logs/*.log
+
+# Relatórios gerados
+*.pdf
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Pytest
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Aceitação de termos
+.consent_accepted

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Histórico - OSINT Fusion{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-4 pb-2 mb-4 border-bottom">
+    <h1 class="h2">Histórico de Investigações</h1>
+</div>
+
+<div class="card bg-dark">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-dark table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Alvo</th>
+                        <th>Tipo</th>
+                        <th>Status</th>
+                        <th>Data</th>
+                        <th class="text-end">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for inv in investigations %}
+                    <tr id="row-{{ inv.id }}">
+                        <td class="font-monospace text-info">{{ inv.id }}</td>
+                        <td class="fw-bold">{{ inv.target }}</td>
+                        <td><span class="badge bg-secondary">{{ inv.target_type }}</span></td>
+                        <td>
+                            {% if inv.status == 'completed' %}
+                                <span class="badge bg-success">Concluída</span>
+                            {% elif inv.status == 'running' %}
+                                <span class="badge bg-warning text-dark">Em Andamento</span>
+                            {% elif inv.status == 'error' %}
+                                <span class="badge bg-danger">Erro</span>
+                            {% else %}
+                                <span class="badge bg-info">{{ inv.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ inv.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+                        <td class="text-end">
+                            <a href="/investigations/{{ inv.id }}" class="btn btn-sm btn-outline-light me-1" title="Visualizar">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <button type="button" class="btn btn-sm btn-outline-danger btn-delete" data-id="{{ inv.id }}" title="Excluir">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">Nenhuma investigação encontrada.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('.btn-delete').forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+        const id = e.currentTarget.getAttribute('data-id');
+        if (confirm(`Tem certeza que deseja excluir a investigação ${id}?`)) {
+            try {
+                const res = await fetch(`/investigations/api/${id}`, {
+                    method: 'DELETE'
+                });
+                const data = await res.json();
+                if (data.success) {
+                    document.getElementById(`row-${id}`).remove();
+                    showToast('Investigação excluída', 'success');
+                } else {
+                    showToast(data.message, 'danger');
+                }
+            } catch (err) {
+                showToast('Erro ao excluir', 'danger');
+            }
+        }
+    });
+});
+</script>
+{% endblock %}
